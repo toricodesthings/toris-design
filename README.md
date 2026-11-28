@@ -24,3 +24,7 @@ To update, run `claude plugin update tori-design@toricodesthings`.
 - `skills/tori-design/resources/`: `backbone.css`, the token and utility stylesheet
 - `skills/tori-design/scripts/`: helper scripts for snapshots and story paths
 - `.claude-plugin/`: plugin and marketplace manifests
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
