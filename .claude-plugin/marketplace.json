@@ -1,0 +1,6 @@
+{
+  "name": "toricodesthings",
+  "description": "Tori Design: a design system and redline workflow for luminous, anime-inspired interfaces",
+  "owner": { "name": "toricodesthings" },
+  "plugins": [{ "name": "tori-design", "source": "./", "description": "Universal CSS design system, anti-slop redline workflow, layout, motion and RTL rules" }]
+}

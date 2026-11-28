@@ -1,0 +1,26 @@
+# Tori Design
+
+A framework-agnostic CSS design system for luminous, anime-inspired interfaces: tokens, refractive glass, spring motion, Outfit + Sora typography, layout flows and a redline workflow that removes AI-generated slop without flattening the look into grey SaaS.
+
+It is a skill for Claude Code. It works with Svelte, React, Vue, Solid, Astro, plain HTML and CSS, and Tauri, Electron or PWA shells.
+
+## Install
+
+For Claude Code, install it as a plugin:
+
+```bash
+claude plugin marketplace add toricodesthings/toris-design
+claude plugin install tori-design@toricodesthings
+```
+
+Then start a new Claude Code session, or run `/reload-plugins` in one that is already open.
+
+To update, run `claude plugin update tori-design@toricodesthings`.
+
+## Layout
+
+- `skills/tori-design/SKILL.md`: the entry point the skill loads
+- `skills/tori-design/references/`: philosophy, tokens, typography, motion, layout flows, RTL and redline checklists
+- `skills/tori-design/resources/`: `backbone.css`, the token and utility stylesheet
+- `skills/tori-design/scripts/`: helper scripts for snapshots and story paths
+- `.claude-plugin/`: plugin and marketplace manifests
