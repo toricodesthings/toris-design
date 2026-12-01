@@ -16,7 +16,7 @@
   --font-display: "Outfit Variable", "Outfit", system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Twilight Ground Progression (Dark Default) */
+  /* Example world: Twilight (Cadence), dark default. Swap for your own world. */
   --ground-void: #070e1a;
   --ground-deep: #0a1628;
   --ground-base: #0f1d32;
@@ -121,6 +121,7 @@
 /* --------------------------------------------------------------------------
    2. Daylight Mode, World Palettes, Wallpaper Boost, Density & Calm Motion
    -------------------------------------------------------------------------- */
+/* Example world: Daylight parchment (Cadence). */
 [data-theme="daylight"] {
   color-scheme: light;
 
@@ -155,6 +156,51 @@
   --floating-brightness: 1.04;
   --shadow-ambient: 0 28px 70px -26px rgb(94 72 41 / 0.42);
   --shadow-card: 0 6px 18px rgb(60 40 10 / 0.08);
+}
+
+/* Example world: Neutral glass (Wisp). Hueless, so the light layer carries the warmth. */
+[data-world="neutral"] {
+  --ground-void: #0e0e0e;
+  --ground-deep: #121212;
+  --ground-base: #141414;
+  --ground-surface: #1a1a1a;
+  --ground-surface-muted: #121212;
+  --ground-surface-hover: #1e1e1e;
+  --ground-elevated: #1a1a1a;
+
+  --ink-primary: #ededed;
+  --ink-soft: #bdbdbd;
+  --ink-muted: #949494;
+
+  --glass-fill: color-mix(in oklab, #141414 84%, transparent);
+  --glass-edge-line: color-mix(in oklab, white 8%, transparent);
+
+  --shadow-ambient: 0 28px 70px -24px rgb(0 0 0 / 0.6);
+  --shadow-card: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+[data-theme="daylight"][data-world="neutral"] {
+  --ground-void: #fafafa;
+  --ground-deep: #f7f7f7;
+  --ground-base: #f4f4f4;
+  --ground-surface: #ececec;
+  --ground-surface-muted: #f0f0f0;
+  --ground-surface-hover: #e4e4e4;
+  --ground-elevated: #dcdcdc;
+
+  --ink-primary: #1c1c1c;
+  --ink-soft: #4a4a4a;
+  --ink-muted: #5e5e5e;
+
+  --glass-fill: color-mix(in oklab, #f7f7f7 80%, transparent);
+  --glass-edge-line: rgb(0 0 0 / 0.1);
+
+  --border-subtle: rgb(0 0 0 / 0.07);
+  --border-light: rgb(0 0 0 / 0.06);
+  --border-interactive: rgb(0 0 0 / 0.16);
+
+  --primary-foreground: #ffffff;
+  --shadow-ambient: 0 28px 70px -26px rgb(0 0 0 / 0.18);
+  --shadow-card: 0 6px 18px rgb(0 0 0 / 0.06);
 }
 
 /* Re-Tintable World Palettes */

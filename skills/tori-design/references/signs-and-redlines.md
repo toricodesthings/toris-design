@@ -3,7 +3,7 @@
 Use this module when **auditing, reviewing, or unslopping** an existing interface, and before your final quality gate on newly built screens. Walk every category below, log each violation with its file/location, and pair it with the **Tori Design** fix.
 
 > **Critical Boundary — Slop vs. Tori Craft:**
-> Generic minimalists strip slop by flattening everything into dead `#141415` grey, `Inter`, flat white buttons, and zero blur. **Never flatten Tori Design into generic matte minimalism.** Keep Tori's signature luminous atmosphere (`oklab` twilight/parchment/adaptive-glass worlds, overhead `inset 0 1px 0` specular catchlights, top-lit `.accent-fill`/`.lit` primary controls, `Outfit` + `Sora` typography, `superellipse(1.3)` squircles, and damped physical springs) while ruthlessly eliminating the AI-generated and corporate SaaS tells below.
+> Generic minimalists strip slop by flattening everything into lightless flat grey, `Inter`, flat white buttons, and zero blur. **Never flatten Tori Design into generic matte minimalism.** Keep Tori's signature luminous atmosphere (the chosen `oklab` world with its light layer, overhead `inset 0 1px 0` specular catchlights, top-lit `.accent-fill`/`.lit` primary controls, `Outfit` + `Sora` typography, `superellipse(1.3)` squircles, and damped physical springs) while ruthlessly eliminating the AI-generated and corporate SaaS tells below.
 
 ---
 
@@ -12,11 +12,11 @@ Use this module when **auditing, reviewing, or unslopping** an existing interfac
 | Sign of Slop / SaaS Decay | Tori Design Fix |
 | --- | --- |
 | Purple-to-blue, violet-to-pink, or multi-hue gradients on cards, sidebars, buttons, or active nav items | Temperature-tuned `.surface-*` or `.glass` elevation step; reserve `.accent-fill` (`oklab` single-hue top-lit vertical gradient) for the single primary action. |
-| Stark `#ffffff`, `#000000`, `#09090b`, or raw Tailwind `slate-*`/`zinc-*`/`blue-*` slabs | Cohesive Twilight (`#070e1a`–`#1c2f50`), Daylight parchment (`#f8f6f3`–`#d8d1c8`), or adaptive translucent OS glass (`--glass-fill`). |
-| Colored outer neon glows (`shadow-[0_0_20px_rgba(139,92,246,0.5)]`), `drop-shadow` on emoji, or glowing count pills | Remove outer neon glows; build depth from surface tint steps, `1px` overhead specular catchlights (`inset 0 1px 0`), and neutral midnight/umber shadows. |
+| Stark `#ffffff`, `#000000`, `#09090b`, or raw Tailwind `slate-*`/`zinc-*`/`blue-*` slabs | A world from `tokens-surfaces-and-materials.md` §1 with its light layer (catchlights, glow, washes), or adaptive translucent OS glass (`--glass-fill`). |
+| Colored outer neon glows (`shadow-[0_0_20px_rgba(139,92,246,0.5)]`), `drop-shadow` on emoji, or glowing count pills | Remove outer neon glows; build depth from surface tint steps, `1px` overhead specular catchlights (`inset 0 1px 0`), and shadows derived from the chosen world. |
 | Loud blurred color blobs or floating neon orbs competing behind text | Replace with ultra-subtle (`3%–12%`) asymmetric architectural horizon/alcove washes (`color-mix(in oklab, ...)`) or clean negative space. |
 | Slop glass (thick white borders + colored outer shadow + blur stacked inside blur) | Single-layer `.glass` / `.glass-edge` (subpixel XOR perimeter rim), tint-only nested `.surface-item` children, zero nested `backdrop-filter`. |
-| Neon or high-contrast colored card borders | Hairline `1px` rim (`6%–18%` white on dark, `8%–14%` umber/black on daylight). |
+| Neon or high-contrast colored card borders | Hairline `1px` rim (`6%–18%` white on dark, `8%–14%` of an edge darkened from the world base on light). |
 | Ten near-identical tinted text hexes (e.g., five lavenders) | Strictly three ink roles: `--ink-primary`, `--ink-soft`, `--ink-muted` (`≥ 0.9` opacity floor). |
 | Every card, badge, and button highlighted in accent color | One semantic accent covering a small fraction of the screen (primary CTA, active indicator, or active live readout); richness lives in 1–2 focal moments. |
 
