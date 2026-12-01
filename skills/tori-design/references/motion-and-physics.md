@@ -19,6 +19,7 @@ Pass every candidate animation through this frequency filter before writing a si
 - **No gratuitous infinite loops:** Ban `animate-pulse`, `animate-ping`, breathing neon glows, shimmering headings, floating/bobbing cards, and scroll-jacking parallax on static content. (A live status dot or active weather sky may move subtly **only** while genuinely live, freezing immediately when paused or stale.)
 - **No `hover:scale` card jumps or bouncy UI:** Hovering a card or row shifts surface tint or specular rim (`140ms`) — never scales cards up across neighbors or wobbles with undamped springs.
 - **No multi-directional load circus:** At most **one** calm entrance on initial page load (`6px–12px` rise + fade over `300ms–450ms`, `40ms–60ms` stagger across `≤ 6` items) — never cards flying in from four directions.
+- **No split units (common fate):** Shared motion reads as shared identity. Parts of one unit (a card's image, title and action; an island and its contents) move on one spring and one origin; unrelated elements never animate in lockstep.
 - **Never start from `scale(0)` or lock input:** Nothing physical materializes from zero volume (`scale: 0.95–0.96` minimum), and every transition remains clickable/interruptible mid-flight.
 
 ---

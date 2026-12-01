@@ -54,7 +54,11 @@ Use this module when **auditing, reviewing, or unslopping** an existing interfac
 | --- | --- |
 | Arbitrary off-grid values (`mt-[13px]`, `ml-[7px]`, `py-[11px]`, `h-[31px]`) | Snap to the `4px` spatial scale (`2px` allowed only inside micro-controls or exact optical centering). |
 | Sibling list rows or stat alcoves with uneven heights, paddings, or gaps | Equal role = identical height, padding, and gap. |
-| Section headers floating equidistant between groups (or closer to the group above) | Gestalt proximity: inner gap strictly tighter than outer group gap (e.g., `24px` above section label, `6–8px` below). |
+| Section headers floating equidistant between groups (or closer to the group above), or one gap used everywhere | Gestalt proximity: inner gap strictly tighter than outer group gap (e.g., `24px` above section label, `6–8px` below). |
+| Box-in-box: cards inside cards, or a border around every group | Group by proximity first; add a surface-ladder region only where spacing alone can't separate groups. |
+| Same-kind controls styled differently, or unrelated items sharing one style | Gestalt similarity: one look per role; break similarity only for the single deliberate focal point. |
+| Grouping that only labels explain (cues disagree) | Make proximity, similarity and region agree with the meaning ([`tokens-surfaces-and-materials.md`](./tokens-surfaces-and-materials.md) §5). |
+| Peeking card, edge fade, or `…` with nothing beyond it | Remove the closure cue; show "more" only where more exists. |
 | Everything rounded to `rounded-full` pills indiscriminately — OR raw sharp corners fighting rounded siblings | Concentric squircle ladder (`superellipse(1.3)` on boxes, $R_{\text{inner}} = \max(R_{\text{outer}} - (\text{padding} + \text{border}),\ R_{\text{outer}} / 2)$); true `9999px` capsules reserved for docks, orbs, chips, and compact tactile buttons. |
 | Desktop web app crushed into a narrow centered column, or equal-sized widget boxes tiled endlessly | Full desktop shell proportions (`220–280px` rail + fluid width-tiered canvas) and varied visual rhythm (compact alcoves/stats paired with one hero stage or chart). |
 

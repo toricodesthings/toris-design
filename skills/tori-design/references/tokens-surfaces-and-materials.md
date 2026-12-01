@@ -102,7 +102,7 @@ Always pair `-webkit-backdrop-filter` before `backdrop-filter`, and **never nest
 
 ---
 
-## 5. The `4px` Spatial Grid, Gestalt Grouping & Columnar Alignment
+## 5. The `4px` Spatial Grid, Gestalt Perception & Columnar Alignment
 
 Spacing is the first pass of every layout and audit because typography, color, and density read completely differently once rhythm and alignment lock into place:
 
@@ -111,6 +111,22 @@ Spacing is the first pass of every layout and audit because typography, color, a
 3. **Gestalt Proximity:** Space *inside* a group must be visibly smaller than space *between* groups (`2px–8px` between sibling rows; `12px–24px` between card groups; `32px–64px` between app sections; `80px–128px` between editorial landing chapters). A sidebar group label sits closer to its own items (`24px` above, `6px–8px` below) than to the group preceding it.
 4. **Density-Matched Padding:** Compact sidebars, islands, and alcoves `12px–16px`; standard cards `20px–24px`; desktop page gutters `24px–32px`. Navigation is the densest chrome (`32px–36px` fine-pointer row height, `44px` coarse-touch floor, `2px–4px` gap).
 5. **Strict Columnar Axes:** Leading icons sit in a fixed-width box (`16px–20px`) with a fixed label gap (`8px–12px`) so all labels start on one vertical line; trailing numbers (`tabular-nums`) align right (`inline-end`) in one clean column. Never nudge individual items off-grid with ad-hoc `translate` or margins.
+6. **Gestalt Perception:** Users see patterns before they read labels, and every gap, rim, tint and motion signals a relationship whether intended or not. Visual grouping must match semantic grouping; if a label is needed to explain which things belong together, the structure has failed.
+
+| Principle | Tori Mechanism | Failure Tell |
+| --- | --- | --- |
+| **Proximity** | The `4px` scale above: inner gap visibly tighter than outer gap; a label sits nearer its own field or group | One gap everywhere, so everything looks equally related |
+| **Similarity** | Equal role = equal look: one primitive, icon box, ink role and number format per kind of thing | Same-kind controls styled differently, or unrelated things sharing a style (false kinship) |
+| **Common Region** | One surface-ladder step or `.glass` shell encloses a group; overrides proximity | Box-in-box: a card where proximity already groups, cards inside cards |
+| **Figure-Ground** | Elevation step + specular catchlight lifts the figure; scrim/blur behind overlays | Sibling surfaces on one step competing; anything the user must see (terms, opt-outs, destructive outcomes) sunk into ground |
+| **Focal Point** | One `.accent-fill` / one hero per screen: a deliberate break in similarity | Accent or emphasis everywhere, so nothing stands out |
+| **Closure** | A peeking next card or `.fade-scroll-y` edge mask means "more"; a partial arc implies its target | A peek or fade with nothing beyond it |
+| **Continuity** | Columnar axes, shared baselines, steps on one line | Items nudged off-axis, breaking the line the eye follows |
+| **Connectedness** | `Glide`/`Mark` indicators, connecting lines in flows and charts: the strongest cue | Lines or rims that join unrelated things |
+| **Common Fate** | Parts of one unit move on one spring (island morph, `.morph-surface`, a sliding hover plate) | One unit's parts on different curves, or unrelated items animating in sync |
+| **Prägnanz** | The simplest reading wins: fewest containers, one grouping structure, plain shapes | A structure the user must decode |
+
+Cue strength when they conflict: **connectedness > common region > proximity > similarity**. Resolve a conflict by making the cues agree (adjust spacing, then styling, then add a region), never by adding explanatory labels.
 
 ---
 
