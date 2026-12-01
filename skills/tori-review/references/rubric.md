@@ -1,0 +1,181 @@
+# Tori Review Rubric
+
+What to check for each of the 16 dimensions, which script check covers it, where it fails and which rule it comes from.
+
+**Sources** live in [`../../tori-design/references/`](../../tori-design/references/), named by short key: `philosophy` · `signs` · `tokens` · `type` (typography-and-copy) · `motion` · `shell` (apple-shell-and-mobile) · `flows` (page-flows-and-archetypes) · `visuals` · `rtl` · `primitives` · `T-SKILL` (tori-design `SKILL.md`).
+
+**Scripts:** `scan` = `scripts/scan.mjs` (source), `measure` = `scripts/measure.mjs` (rendered page, via `scripts/probe.js`). Check IDs are what the scripts print. `HL n` = hard line *n* in `SKILL.md` §4. A dimension marked *judgment* has no script: you are the instrument.
+
+---
+
+## Lens I. Feel
+
+### 1. Wonder & Story · *judgment*
+*Sources: philosophy §1A–B, §4; tokens §1C, §2; visuals §1–2; T-SKILL §1*
+
+| Check | Fails when |
+| --- | --- |
+| A world is present: you can write the Direction's **World** line from the screen alone | You can only describe it as "an app" |
+| Light lives on the page: catchlights, glow, washes or live content | Hueless and lightless (HL 5) |
+| 1–2 focal moments, built (dial, arc, scene, hero chart, studio object, instrument), framed by quiet chrome | No moment, a filler blob or orb, or five things competing |
+| One signature detail, used where it belongs | None, or several gimmicks |
+| Story framing: the view feels like a place or chapter (time or place title, masthead, scene), not a form | Titled `Dashboard`, `Overview`, `Welcome back` |
+| Every view in the same world, including settings, empty, error and legal | One view drops to plain defaults (HL 9) |
+| Spark: a restrained micro-detail (crest, gem, ember, wash, instrument cameo) in a masthead or focal crest | *Recommended, not required.* Missing → suggest in **Spark**. Scattered through dense lists → fail under 3 |
+
+**Score anchor:** 9–10 Tori would show it to a friend · 5–6 pleasant, forgettable · ≤ 4 nothing to feel.
+
+### 2. Never Sterile
+*Sources: signs §1–6; philosophy §4, §9; tokens §1E* · **scan:** `tailwind-palette`, `stark-white-black`, `gradient-text`, `neon-glow`, `default-font` · **measure:** `stark-slab`, `off-system-font`
+
+- **Template swap test** (judgment): swap the product name for a competitor's. Still fits → HL 5.
+- **SaaS tells:** stark slabs, Tailwind default palette, corporate blue, unchosen `Inter`/`Arial`, equal widget grid, chatty greeting, admin-panel boxes.
+- **Slop tells:** purple or multi-hue surface gradients, neon glows, `✨`, badge litter, gradient text, generic centred hero with a pill, glossy blobs.
+- **Over-correction:** a screen unslopped into flat grey, flat white buttons, lifeless motion. This is sterile too.
+
+### 3. Harmony · *mostly judgment*
+*Sources: philosophy §4; tokens §5 (similarity), §6; primitives §1; visuals §2* · **measure:** `off-system-font`, `non-lucide-icon`, `mixed-icon-sizes`
+
+- One look per role: every button, input, menu and card comes from the shared primitive, never restyled ad hoc.
+- One radius family, one shadow language, one font pair, one icon family, one visual language for imagery.
+- Third-party widgets (date pickers, embeds, toasts) are re-skinned into the world.
+- **Odd-one-out scan:** blur the screenshot and find what pops for the wrong reason. Each hit is HL 9.
+
+### 4. Color & Accent
+*Sources: tokens §1A, §1D, §1G; signs §1* · **measure:** `hues` stats, `no-accent`, `competing-accents`, `accent-not-scarce` · **scan:** `raw-colour`, `raw-colour-outside-token`
+
+- Every hue traces to the **world base**, the **accent** or **live content**.
+- **One striking primary accent, app-wide:** the same token on every route, clearly above the ground in chroma and contrast. A timid pastel fails. *References: Cadence's lantern amber; Mixlog's Signal blue.*
+- **Supporting hues need a named job** and a quieter presence (Mixlog's *Tube* for the other side of an A/B, *Haze* for kinds). **One rare moment light** per screen at most (Mixlog's *Phantom*). `competing-accents` means two hues near equal weight: decide whether one is a supporting hue with a job; if not → HL 6.
+- **Scarce:** the primary covers a few percent of the view (primary CTA, active selection, live figure).
+- Feedback colours only for real state or deltas; light-mode accents darkened to `≥ 4.5:1`.
+
+---
+
+## Lens II. Read
+
+### 5. Scan Path
+*Sources: T-SKILL §2 law 1; tokens §5 (continuity); flows §2; rtl §1* · **measure:** `visual-reorder`, `focus-jumps-back`
+
+- Trace the eye on the screenshot and write it as `1 → 2 → 3`. It must match priority: context (top-start) → primary readout → primary action.
+- Sections ordered by priority top to bottom; within a row, icon → label → value from start to end; numbers aligned to the end.
+- No zig-zag: alignments don't alternate between rows or sections without a reason.
+- DOM order = visual order; the Tab path follows the eye. RTL mirrors the whole path.
+- **Fails:** the eye lands on decoration or a secondary control first; the primary action needs hunting.
+
+### 6. Layout, Gestalt, Separation of Concerns & Progressive Disclosure
+*Sources: tokens §5 (Gestalt table); philosophy §5; flows §1–2; primitives §1D* · **measure:** `box-in-box`
+
+- **Cover-labels test:** with text blurred, groups still read correctly.
+- Proximity, similarity and region agree; resolve conflicts by spacing, then styling, then a region. Never by an explanatory label.
+- No box-in-box; no closure cue (peek, fade, `…`) with nothing behind it; parts of one unit move together.
+- **Separation of concerns:** one region does one job. Status, content, settings and actions don't share a container.
+- Right archetype for the task, right width tier, varied rhythm (not an equal-box grid).
+- **Three layers:** Layer 1 unmistakable; Layer 2 one obvious step away with reset; Layer 3 (hotkeys, gestures, scrubbing) never the only path. At most one `⋮` per view header.
+
+### 7. Element Economy & Copy
+*Sources: philosophy §7; type §5; signs §5; unslop* · **measure:** `repeated-text`, `exclamation`, `trailing-period`, `chatty-greeting`, `unanchored-delta`, `hype-word`, `placeholder-data`, `verbose-placeholder` · **scan:** same copy IDs
+
+**The element trial (judgment).** For every visible element ask: *what job does this do that nothing else on screen already does?*
+- No answer → **cut** (HL 8).
+- Same job as another element → **merge** (HL 8).
+
+Common defendants: eyebrows repeating the heading or tab, subtitles restating the title, units repeated in every cell when the header has them, decorative icons with no meaning, badges with no state, labels beside self-evident values, helper text repeating the placeholder, a second close button.
+
+Copy rules: sentence case; zero `!`; no trailing periods outside multi-sentence prose; plain domain nouns, no hype; specific verbs (`Move to Trash`, not `Submit`); deltas anchored to a baseline; plausible data telling one story across linked views; errors as `Couldn't <verb> <noun>` + retry.
+
+### 8. Effort (Neurodivergent, Low-Energy Users) · *judgment*
+*Sources: philosophy §2, §3, §6, §9; T-SKILL §2 laws 1, 2, 6*
+
+Walk the top 1–3 tasks in the browser and fill the report's effort table:
+
+| Task | Actions | Decisions | Required fields | Screens | Things to remember |
+| --- | --- | --- | --- | --- | --- |
+
+- Primary task one action from where the user lands, when the domain allows it.
+- No setup wall before first use; partial setup looks whole; defaults pre-filled and working.
+- Undo over confirmation; input never lost on error, blur or offline.
+- One primary action per view; few visible choices at once; text chunked, never paragraph walls in UI.
+- After every action the user knows what happened and what's next, without a toast for the obvious.
+- No time pressure, no shame states (streaks, red for missed targets), no nag.
+- **Relief test:** a depleted user thinks *"this asks nothing of me."*
+- **Fails:** an unneeded step, decision or setup → HL 10. Asking the user to remember or configure what the app could know → Major.
+
+---
+
+## Lens III. Measure
+
+### 9. Spacing & Symmetry
+*Sources: tokens §5 (incl. 7 Symmetry); signs §4; shell §4A; primitives §1A* · **measure:** `unequal-gaps`, `unequal-sibling-size`, `uneven-inline-padding`, `uneven-block-padding`, `off-centre`, `off-4px-grid` · **scan:** `off-grid-px`, `half-step-spacing`
+
+- `4px` grid on margins, paddings, gaps and fixed heights (`2px` steps only inside micro-controls or for optical centring).
+- **Equal role = equal size, padding and gap** within `0.5px`. Over that → HL 2.
+- Inner gap visibly smaller than outer gap; group labels closer to their own items.
+- Columnar axes: fixed icon box, fixed label gap, labels on one line, numbers in one end-aligned column.
+- **Symmetry:** equal start and end padding; centred items centred within `0.5px`; flanking alcoves mirror; sheet titles stay centred (spacer when there's no confirm button).
+- **Asymmetry as style:** state the rule in one sentence (`2/3 split`, `content offset one column`). Can't → HL 2.
+- **Not defects:** the `+4px` trailing pad on icon-led buttons (the probe already skips it); optical nudges of play glyphs; push-apart gaps (`ml-auto`), which the probe ignores when over 3× the median gap.
+
+### 10. Geometry
+*Sources: tokens §6; signs §4* · **measure:** `not-concentric`, `radius-under-4`, `no-squircle` · **scan:** `tiny-radius`, `no-squircle`
+
+- **Concentric:** $R_{\text{inner}} = \max\big(R_{\text{outer}} - (\text{padding} + \text{border}),\ R_{\text{outer}} / 2\big)$, tolerance `1px`. Off → HL 3. A flag marked *(capsule)* is a pill in a card corner: judge whether the capsule is earned (chip, compact button) or should follow the card.
+- **Desktop:** rounded rectangles use `corner-shape: superellipse(1.3)` inside `@supports`.
+- **Phone:** plain round corners accepted (`measure --touch` skips the squircle check). Concentric still applies.
+- Capsules, orbs, dials, toggles: `9999px`, round. No radius below `4px`; no sharp corner beside rounded siblings.
+
+### 11. Size & Legibility
+*Sources: type §2 (Comfort Is Contextual), §3, §4; primitives §2; flows §2* · **measure:** `text-below-floor`, `small-text`, `thin-weight`, `icon-squint`, text-size histogram · **scan:** `text-below-floor`, `icon-squint`
+
+**Comfort is circumstantial, not a number.** The calibration is Cadence at its default (unscaled) size: if it would read comfortably there, it passes. Judge each small size by its role, not its pixel count:
+
+- **Fine small:** short glanceable tokens with clear weight and spacing: count badges, eyebrows, keycaps, timestamps, axis ticks (`10–12px` in Cadence).
+- **Too small:** anything someone has to *read*: a sentence, a helper line, an error, a setting's description, a label the task depends on. Those sit at `12px` or above (captions `13–14px`, rows `15px`, prose `17–18px`).
+- **Size up for context:** glanced at or read from a distance, phone, low contrast or busy ground, the main readout of a screen.
+- **Hard floors:** `16px` phone inputs, `44px` touch targets, user scaling kept (root size × a user setting).
+
+**Squint test (judgment):** view the desktop and phone screenshots at 100%. Anything Tori would lean in for fails (HL 4). The scripts only point at candidates: `text-below-floor` (any text under `10px`), `small-text` (four or more words under `12px`) and `icon-squint` (icons under `12px`). Judge each by its role before it becomes a finding.
+
+- Legibility is more than size: thin weights, `--ink-muted` over busy grounds, placeholder-grey text and text over imagery all count.
+
+### 12. Icons
+*Sources: type §3; signs §3; primitives §1D, §1H* · **measure:** `emoji`, `non-lucide-icon`, `icon-only-not-universal`, `mixed-stroke-width`, `mixed-icon-sizes` · **scan:** `emoji`, `non-lucide-icon-library`, `mixed-stroke-width`
+
+- **Lucide only**, through the framework's package. Bespoke SVG only for focal moments and the brand glyph (judge each `non-lucide-icon` flag against that).
+- One size, one stroke width set explicitly (`1.5–1.8`), round caps and joins; ink roles; colour coding by a `6–8px` dot.
+- **Icon + label is the default.** Icon-only only for universal glyphs (close, back, more, search, play, add) in dense toolbars, always with `aria-label` and `<Tip>`.
+- One concept = one icon across the app; fixed icon box with a uniform label gap.
+- **Zero emoji** and zero `✨` in chrome → HL 1.
+
+### 13. Typography
+*Sources: type §1–2; signs §2; rtl* · **measure:** `off-system-font`, `weight-over-650`, `negative-tracking-small`, `ui-italic`, `uppercase-control`, `uppercase-with-icon`, `no-tabular-nums` · **scan:** `off-system-font`, `default-font`, `ui-italic`, `heavy-weight`, `negative-tracking`, `uppercase`
+
+`Outfit` for display, buttons and figures (`450–600`); `Sora` for UI and prose (`400–500`); mono only for code and readouts; weights `400–650`; `tabular-nums` everywhere with one format per context; sentence case; `.micro` uppercase rare and icon-free; no negative tracking under `16px`; no UI italics; no gradient text; truncation paired with `min-width: 0`. RTL script overrides win.
+
+### 14. Surfaces & Light
+*Sources: tokens §2–4, §7; signs §1* · **measure:** `raw-z-index`, `nested-blur` · **scan:** `raw-z-index`, `backdrop-without-webkit`
+
+Every container on one ladder rung; overhead catchlights; single-layer glass with no nested `backdrop-filter`; `.lit` / `.accent-fill` only on primary controls, passive metadata flat; hairline rims, no neon borders; three ink roles; named `.layer-*` z-index; `[data-bg-image="on"]` boost over wallpapers. Lightless surfaces are judgment: check the screenshot.
+
+---
+
+## Lens IV. Live
+
+### 15. Motion
+*Sources: motion §1 (incl. Coverage & One-Owner Rule), §2–6; primitives §1D–G; shell §3–4* · **measure:** `no-motion`, `stacked-motion`, `change-without-motion`, `transition-all`, `ease-in`, `slow-transition`, `svg-animated`, `ambient-loops`, `layout-loop`, `loop-under-reduced-motion`, `travel-under-reduced-motion` · **scan:** `transition-all`, `ease-in-entry`, `attention-loop`, `hover-scale-jump`, `scale-from-zero`, `no-reduced-motion`
+
+**Coverage: almost everything moves.** Every element that enters or leaves, changes state, value or selection, responds to hover, press or pointer focus, or expands, collapses or travels has a motion response. **Exempt:** `100+/day` keyboard actions (`0ms`), typing, static text, reduced-motion mode. A covered element with no motion → HL 7.
+
+**Animate once.** Each transition has one owner. A sliding menu slides; its items ride along inside it. A child animates only when it changes on its own. The single page-load entrance may stagger up to 6 independent siblings; never the children of a container that is already animating. `stacked-motion` → HL 7.
+
+**Discipline:** durations per the frequency gate; springs and ease-out curves, never `ease-in` on entry (the `--pop-out` exit is the one exception); no `transition: all`; compositor-only properties; interruptible, never from `scale(0)`; common fate; hover gated behind `(hover: hover)`; no gratuitous loops or `hover:scale` jumps; ambient motion tied to live state and paused when hidden, away or stale; reduced motion, reduced transparency and forced colours honoured.
+
+`measure` only sees interactions you pass with `--click` / `--hover`; anything not exercised goes under **Not checked**.
+
+### 16. States, Shell & Access
+*Sources: shell §1–5; flows §1, §3; primitives §1–2; philosophy §6; rtl* · **measure:** `contrast`, `small-target`, `unnamed-control`, `unnamed-icon-control`, `img-no-alt`, `dom-title`, `no-focus-indicator`, `keyboard-trap`, `horizontal-overflow`, `phone-input-under-16` · **scan:** `dom-title`, `img-no-alt`, `outline-removed`
+
+- **States (judgment):** empty (medallion, title, one line, optional action), loading (view-matched skeleton, zero CLS), error (`Couldn't <verb> <noun>` + retry, input kept), stale and offline (honest, beside the data), success without needless toasts.
+- **Shell (judgment):** `ShellMode` recomposition (sidebar ↔ dock, split rail ↔ sheet, context menu ↔ swipe + `⋮`); phone header and sheet grammar; safe areas; real desktop proportions.
+- **Access:** `≥ 4.5:1` contrast over every ground (`contrast` skips text over images and gradients: check those by eye); `:focus-visible` everywhere; names and roles; zero DOM `title`; `44px` coarse targets; keyboard reaches everything; focus restored on close; colour and motion never carry meaning alone. Any break → HL 11.
+- **RTL** when localized: the `rtl` checklist.

@@ -37,6 +37,7 @@ Conventional software assumes a mythical user with uniform daily energy, tidy ta
 
 - Users operate at sharp focus some hours and depleted, mid-call, or overwhelmed energy on others — **the interface must serve both without a "lite mode" toggle**.
 - **The Unburdened / Relief Test:** When a tired user opens or glances at the software, their reaction should not be *"Look at all these widgets"* — it should be ***"Thank god this shows what matters and asks nothing of me."*** Delight is **relief** paired with **quiet charm**: an answer read in under a second, an action completed in one gesture, a slip undone in one tap.
+- **The Effort Audit:** For each main task, count the actions, decisions, required fields, screens and things to remember. Each one is a cost to a tired or executive-function-depleted user. Cut what the app could decide, default what it can guess, and put the primary task one action from where the user lands whenever the domain allows.
 - **Partial setup is 100% complete:** Screens with optional integrations disconnected or optional fields left blank must look poised and whole — never broken, half-empty, or nagged with setup progress bars.
 
 ---
@@ -66,6 +67,7 @@ Tori Design fuses the **painterly light, twilight/daylight skies, and intentiona
 | Restrained micro-craft: crisp line glyphs, superellipse squircles, poised `Outfit` figures, and physical springs with mass. | Gaudy RPG bevels, gamer RGB borders, cartoon clutter, emoji-stuffed labels (`New ✨`, `Beta 🚀`), or bouncy overshoot on hover. |
 
 - **Every view belongs to the same world:** Settings, empty states, error recovery, legal docs, and third-party embeds are unfinished until harmonized into the same token, surface, and typographic language.
+- **Wonder, not just tidiness:** Opening a screen should feel like turning to a chapter of a story in a world with its own light: something the user would want to show a friend. A tidy, correct screen that transports no one has failed the mandate. A small spark of world-native decor (a crest, a gem, an ember, a wash, an instrument cameo) in a masthead or focal crest is encouraged when it makes the page unmistakably its own.
 - **Soft is never vague:** Translucency and atmosphere never excuse low contrast. Legibility and accessibility always win — over rich wallpapers or bright scenes, deepen surface tint opacity (`[data-bg-image="on"]`) rather than stripping the atmosphere.
 
 ---
@@ -97,6 +99,7 @@ Internal schemas, API providers, and state machines must never leak into user-fa
 - **Different in the mind = visibly distinct on screen; same in the mind = unified on screen**, regardless of which backend table or external service supplied the record.
 - **Maintain one canonical glossary per product** (e.g., *Place* instead of *GeolocationCoordinates*, *Queue* instead of *PendingJobBuffer*).
 - **State each fact once:** If the active tab, icon, or figure already establishes context, delete redundant uppercase kickers, repeated subtitles, and duplicate unit labels.
+- **Every element fights for its place:** For each element, ask what job it does that nothing else on screen already does. No job → delete it. Same job as another → merge them.
 - **Never invent features, metrics, or claims:** Build previews and copy strictly from real or plausible domain truths; verify any quantitative marketing claim with the user before keeping it.
 
 ---

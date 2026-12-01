@@ -15,6 +15,10 @@ Pass every candidate animation through this frequency filter before writing a si
 | **Occasional spatial transitions** (island unfold/fold, sheets, side panels, column swipes, toasts) | **Physical & interruptible (`200ms–450ms`).** Damped springs with real mass; exits finish faster than entrances. |
 | **Ambient / Environmental** (precipitation drift, sky light, active progress sheen, companion blink) | **Calm, compositor-only, tied to live state, paused automatically when hidden/stale, disabled under reduced motion.** |
 
+### Motion Coverage & The One-Owner Rule
+- **Almost everything moves.** Every element that enters or leaves, changes state, value or selection, responds to hover, press or pointer focus, or expands, collapses or travels gets a motion response sized by the gate above. A state that snaps with no motion reads as broken. Exempt: `100+/day` keyboard actions (`0ms` above), typing, and static text that never changes.
+- **Each transition animates once, at its owner.** A sliding menu slides; its items ride along inside it. A sheet rises; its rows do not also fade in. A child animates only when it changes on its own (its own hover or press). The single page-load entrance may stagger up to `6` independent siblings; never stagger the children of a container that is already animating.
+
 ### Hard Motion Bans (AI Slop Tells)
 - **No gratuitous infinite loops:** Ban `animate-pulse`, `animate-ping`, breathing neon glows, shimmering headings, floating/bobbing cards, and scroll-jacking parallax on static content. (A live status dot or active weather sky may move subtly **only** while genuinely live, freezing immediately when paused or stale.)
 - **No `hover:scale` card jumps or bouncy UI:** Hovering a card or row shifts surface tint or specular rim (`140ms`) — never scales cards up across neighbors or wobbles with undamped springs.

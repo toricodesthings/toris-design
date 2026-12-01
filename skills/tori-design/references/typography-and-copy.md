@@ -32,6 +32,8 @@ Tori Design achieves warmth, poise, and razor-sharp UI legibility by pairing **t
 
 Hierarchy comes from **scale, placement, and ink contrast (`--ink-primary` / `--ink-soft` / `--ink-muted`) — never heavy bolding**. Keep UI weights between `400` and `600` (`650` max in prose `<strong>`); **ban `800–900` ultra-bold headings, gradient-clipped text, and UI italics**.
 
+**Comfort Is Contextual:** Tori's eyes are not great, so nothing may make a reader squint or lean in. That is a judgment in context, never one fixed number. The ladder below is the reference, and Cadence at its default (unscaled) size is the calibration of comfortable: a `10–11px` count badge or eyebrow is fine there because of its role, weight and spacing, while the same size on a sentence someone has to read is not. Size up where the context asks for it: text read at a glance or from a distance, phones, long reading, low-contrast grounds, and anything the task depends on. Keep user scaling (`root font-size` × a user setting) so people can go bigger still.
+
 | Role | Size | Face & Weight | Leading & Tracking | Discipline & Hidden Rules |
 | --- | --- | --- | --- | --- |
 | **Micro Structural Eyebrow (`.micro`)** | `10.5px` – `11px` | `sans`, `500–600`, `uppercase` | `1`, `+0.12em` to `+0.22em` | `--ink-muted`. **Use sparingly** (group headers in menus, timezone/date anchors, drill-down context). **Never** pair with an icon, and **never** spam on stat cards, chart axes, or buttons! |
@@ -57,9 +59,10 @@ Hierarchy comes from **scale, placement, and ink contrast (`--ink-primary` / `--
 
 1. **Zero Emoji in Interface Chrome:** Never use emoji (`🏠`, `🚀`, `💰`, `👋`, `🔥`, `⚠️`, `👤`) as navigation icons, section prefixes, status badges, or inside counts (`18`). Replace every UI emoji with a clean single-stroke line icon — or remove it entirely when words or numbers read faster alone.
 2. **No `✨` Sparkle Slop:** Never attach sparkles to buttons, headings, or pills merely to advertise AI; use a concrete tool icon only where it clarifies function.
-3. **One Family, One Size, One Stroke:** Standardize on one stroke icon set (such as Lucide or matching bespoke geometric paths) at **`16px` or `18px`** with **`1.5–1.8` stroke width** (`round` caps and joins).
-4. **Monochrome Ink Roles & Fixed Columns:** Chrome icons inherit `--ink-soft` or `--ink-muted` (stepping to `--ink-primary` or `--accent-primary` on selection) — never give each sidebar row a different rainbow icon. When categories need color, render a quiet `6px–8px` flat dot. Place icons in a fixed-width box with a uniform `8px–10px` label gap so labels align vertically.
-5. **One Concept = One Icon, and Wordmark Integrity:** Never reuse the same icon for two unrelated actions across an app. Keep brand wordmarks clean (`Outfit` text + optional flat solid glyph — never a glossy gradient ball or glowing tile).
+3. **Lucide, One Size, One Stroke:** Every UI icon comes from **Lucide**, through the framework's package (`lucide-react`, `lucide-svelte`, `lucide-vue-next`, `lucide-solid`, or `lucide` for vanilla). Bespoke SVG is reserved for focal moments and the brand glyph. Icons sit at **`16px` or `18px`** with **one** stroke width chosen in `1.5–1.8` and set explicitly on every icon (Lucide's default is `2`), `round` caps and joins.
+4. **Icon With Label by Default:** An icon beside its word separates items and makes a column scannable at a glance, so pair them by default. Icon-only is reserved for universal glyphs (close, back, more, search, play/pause, add) in dense toolbars, always with `aria-label` and `<Tip>`.
+5. **Monochrome Ink Roles & Fixed Columns:** Chrome icons inherit `--ink-soft` or `--ink-muted` (stepping to `--ink-primary` or `--accent-primary` on selection) — never give each sidebar row a different rainbow icon. When categories need color, render a quiet `6px–8px` flat dot. Place icons in a fixed-width box with a uniform `8px–10px` label gap so labels align vertically.
+6. **One Concept = One Icon, and Wordmark Integrity:** Never reuse the same icon for two unrelated actions across an app. Keep brand wordmarks clean (`Outfit` text + optional flat solid glyph — never a glossy gradient ball or glowing tile).
 
 ---
 

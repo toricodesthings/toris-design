@@ -67,7 +67,7 @@ Mark composite input shells (search bars, command boxes, inline duration editors
 
 ## 3. Automated Lint / AST Enforcement Blueprint
 
-Encode deterministic Tori Design and anti-slop laws directly into Oxlint (`jsPlugins`), ESLint, or Stylelint so violations fail CI automatically:
+Encode deterministic Tori Design and anti-slop laws directly into Oxlint (`jsPlugins`), ESLint, or Stylelint so violations fail CI automatically. Until a project has them, `tori-review`'s `scripts/scan.mjs` (source) and `scripts/measure.mjs` (rendered page) report every deterministic rule:
 
 | Rule ID | AST / CSS / Template Check | Enforcement Purpose |
 | --- | --- | --- |

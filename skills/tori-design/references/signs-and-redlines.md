@@ -40,9 +40,9 @@ Use this module when **auditing, reviewing, or unslopping** an existing interfac
 
 | Sign of Slop | Tori Design Fix |
 | --- | --- |
-| Emoji used as nav icons, card headers, status markers, or inside counts (`🏠`, `🚀`, `18 👤`, `🔥`) | Crisp single-weight (`1.5–2px`) line icons from one consistent family, or plain text/numbers with no icon. |
+| Emoji used as nav icons, card headers, status markers, or inside counts (`🏠`, `🚀`, `18 👤`, `🔥`) | Crisp single-weight Lucide line icons (one stroke width in `1.5–1.8`, set explicitly), or plain text/numbers with no icon. |
 | `✨` sparkles slapped onto buttons, headings, and badges to signal "AI" | Remove; use an icon only where it clarifies a concrete tool or action. |
-| Rainbow per-row icon colors or mismatched icon sizes/strokes | Uniform size (`16px–18px`) and stroke; icons inherit `--ink-soft` / `--ink-muted` (use a small `6–8px` flat dot if categories require color coding). |
+| Rainbow per-row icon colors or mismatched icon sizes/strokes | Uniform size (`16px–18px`) and one stroke; icons inherit `--ink-soft` / `--ink-muted` (use a small `6–8px` flat dot if categories require color coding). |
 | Labels ragged horizontally because icons lack a fixed column | Fixed-width icon box + uniform `8px–12px` gap so every label aligns on one vertical axis. |
 | Slop logo (emoji/sparkle inside a glossy gradient tile or glowing orb) | Clean `Outfit` wordmark paired at most with a crisp flat geometric glyph (unless user confirms existing brand asset). |
 

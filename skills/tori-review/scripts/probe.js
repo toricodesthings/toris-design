@@ -1,0 +1,566 @@
+// Tori Review probe. Runs inside the page: no imports, one function expression.
+// measure.mjs evaluates it. With the Playwright MCP instead, call browser_evaluate with
+//   () => (<this file's text>)({ mode: "audit" })
+// Modes: audit · record-start / record-stop (wrap one interaction) · focus-baseline / focus-check · reduced.
+// Every finding is evidence with a measured value; the reviewer judges it in context.
+(opts = {}) => {
+  const mode = opts.mode || "audit";
+  const touch = !!opts.touch;
+  const root = (opts.scope && document.querySelector(opts.scope)) || document.body;
+
+  // ---------- helpers ----------
+  const cs = (el, pseudo) => getComputedStyle(el, pseudo);
+  const num = (v) => parseFloat(v) || 0;
+  const rootScale = num(cs(document.documentElement).fontSize) / 16 || 1;
+  const INTERACTIVE =
+    'a[href],button,input:not([type=hidden]),select,textarea,summary,label[for],[role=button],[role=link],[role=tab],[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio],[role=switch],[role=checkbox],[role=radio],[role=option],[role=slider],[tabindex]:not([tabindex="-1"])';
+  const sel = (el) => {
+    if (!el || el.nodeType !== 1) return "";
+    const parts = [];
+    for (let e = el, i = 0; e && e.nodeType === 1 && i < 4 && e !== document.body; e = e.parentElement, i++) {
+      let s = e.tagName.toLowerCase();
+      if (e.id) { parts.unshift(`${s}#${e.id}`); break; }
+      const cls = [...e.classList].filter((c) => !/[:[\]/.%@()]/.test(c)).slice(0, 2);
+      if (cls.length) s += "." + cls.join(".");
+      const p = e.parentElement;
+      if (p) {
+        const same = [...p.children].filter((c) => c.tagName === e.tagName);
+        if (same.length > 1) s += `:nth-of-type(${same.indexOf(e) + 1})`;
+      }
+      parts.unshift(s);
+    }
+    return parts.join(" > ");
+  };
+  const visible = (el) => {
+    if (!el || el.nodeType !== 1 || !el.isConnected) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return false;
+    if (el.checkVisibility) return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    const s = cs(el);
+    return s.visibility !== "hidden" && s.display !== "none" && num(s.opacity) > 0.01;
+  };
+  const snippet = (t) => (t.length > 48 ? t.slice(0, 45) + "..." : t);
+
+  // Any CSS colour (rgb, oklab, oklch, color()) to [r, g, b, a] through a 1px canvas.
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 1;
+  const cx = cv.getContext("2d", { willReadFrequently: true });
+  const colorCache = new Map();
+  const rgba = (str) => {
+    if (!str || str === "transparent" || str === "none") return [0, 0, 0, 0];
+    if (colorCache.has(str)) return colorCache.get(str);
+    cx.clearRect(0, 0, 1, 1);
+    cx.fillStyle = "rgba(0,0,0,0)";
+    cx.fillStyle = str;
+    cx.fillRect(0, 0, 1, 1);
+    const d = cx.getImageData(0, 0, 1, 1).data;
+    const out = [d[0], d[1], d[2], d[3] / 255];
+    colorCache.set(str, out);
+    return out;
+  };
+  const over = (top, bottom) => {
+    const a = top[3] + bottom[3] * (1 - top[3]);
+    if (!a) return [0, 0, 0, 0];
+    return [0, 1, 2].map((i) => (top[i] * top[3] + bottom[i] * bottom[3] * (1 - top[3])) / a).concat(a);
+  };
+  // Composited background behind an element; null when an image or gradient is in the way.
+  const bgOf = (el) => {
+    const layers = [];
+    for (let e = el; e; e = e.parentElement) {
+      const s = cs(e);
+      if (s.backgroundImage !== "none") return null;
+      const c = rgba(s.backgroundColor);
+      if (c[3] > 0) { layers.push(c); if (c[3] >= 0.999) break; }
+    }
+    let base = [255, 255, 255, 1];
+    for (let i = layers.length - 1; i >= 0; i--) base = over(layers[i], base);
+    return base;
+  };
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const oklch = ([r, g, b]) => {
+    const [R, G, B] = [lin(r), lin(g), lin(b)];
+    const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+    const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+    const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+    const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+    const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+    const Bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+    return [L, Math.hypot(A, Bb), ((Math.atan2(Bb, A) * 180) / Math.PI + 360) % 360];
+  };
+  const hueName = (h) =>
+    [[20, "pink-red"], [45, "red"], [70, "orange"], [100, "amber"], [125, "yellow"], [165, "green"], [210, "teal"], [240, "cyan"], [280, "blue"], [315, "violet"], [345, "magenta"], [361, "pink-red"]].find(([max]) => h < max)[1];
+
+  const findings = [];
+  const add = (dim, hl, check, el, detail) => findings.push({ dim, hl: hl || null, check, where: el ? sel(el) : "", detail });
+
+  // ---------- interaction recording ----------
+  if (mode === "record-start") {
+    const rec = { anims: new Map(), changed: new Set(), added: new Set() };
+    rec.sample = () => {
+      for (const a of document.getAnimations()) {
+        const t = a.effect && a.effect.target;
+        if (!t || rec.anims.has(a)) continue;
+        if (a.effect.getComputedTiming().iterations === Infinity) continue;
+        let props = [];
+        try {
+          props = [...new Set(a.effect.getKeyframes().flatMap((k) => Object.keys(k)))].filter((k) => !["offset", "easing", "composite", "computedOffset"].includes(k));
+        } catch {}
+        if (a.transitionProperty) props.push(a.transitionProperty);
+        rec.anims.set(a, { target: t, pseudo: a.effect.pseudoElement || null, props: [...new Set(props)] });
+      }
+    };
+    rec.timer = setInterval(rec.sample, 16);
+    rec.mo = new MutationObserver((list) => {
+      for (const m of list) {
+        if (m.type === "childList") m.addedNodes.forEach((n) => n.nodeType === 1 && rec.added.add(n));
+        else if (m.target.nodeType === 1) rec.changed.add(m.target);
+      }
+    });
+    rec.mo.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["open", "hidden", "data-state", "data-open", "data-active", "data-selected", "aria-expanded", "aria-selected", "aria-checked", "aria-pressed"],
+    });
+    window.__toriRec = rec;
+    return { recording: true };
+  }
+  if (mode === "record-stop") {
+    const rec = window.__toriRec;
+    if (!rec) return { error: "record-start was not called" };
+    rec.sample();
+    clearInterval(rec.timer);
+    rec.mo.disconnect();
+    delete window.__toriRec;
+    const entries = [...rec.anims.values()].filter((e) => e.target.isConnected);
+    const moving = entries.filter((e) => e.props.some((p) => /transform|translate|scale|rotate|opacity|clip/i.test(p)));
+    const stacked = [];
+    const seen = new Set();
+    for (const outer of moving)
+      for (const inner of moving)
+        if (outer.target !== inner.target && outer.target.contains(inner.target) && !seen.has(inner.target)) {
+          seen.add(inner.target);
+          stacked.push({ outer: sel(outer.target), inner: sel(inner.target), props: inner.props.join(", ") });
+        }
+    const near = (x, y) => x.contains(y) || y.contains(x) || (x.parentElement && x.parentElement.contains(y));
+    let candidates = [...rec.added, ...rec.changed].filter((el) => visible(el));
+    candidates = candidates.filter((el) => !candidates.some((o) => o !== el && o.contains(el)));
+    const missing = candidates.filter((el) => !entries.some((e) => near(e.target, el))).map(sel);
+    return { animations: entries.length, stacked, missing };
+  }
+
+  // ---------- keyboard focus ----------
+  const focusSnap = (el) => {
+    if (!el) return "";
+    const s = cs(el);
+    return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderColor, s.backgroundColor].join("|");
+  };
+  const focusRings = (el) => [el, el && el.closest("[data-focus-container]"), el && el.parentElement].filter(Boolean);
+  if (mode === "focus-baseline") {
+    const base = new Map();
+    for (const el of root.querySelectorAll(INTERACTIVE)) for (const r of focusRings(el)) base.set(r, focusSnap(r));
+    window.__toriFocusBase = base;
+    return { baseline: base.size };
+  }
+  if (mode === "focus-check") {
+    const el = document.activeElement;
+    if (!el || el === document.body) return { where: "body" };
+    const base = window.__toriFocusBase || new Map();
+    const changed = focusRings(el).some((r) => base.has(r) && base.get(r) !== focusSnap(r));
+    const s = cs(el);
+    const ring = (s.outlineStyle !== "none" && num(s.outlineWidth) > 0) || changed;
+    const r = el.getBoundingClientRect();
+    return { where: sel(el), indicator: ring, x: Math.round(r.left), y: Math.round(r.top + scrollY) };
+  }
+
+  // ---------- collect ----------
+  const skipTags = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "META", "LINK"]);
+  const all = [root, ...root.querySelectorAll("*")].filter(
+    (e) => !skipTags.has(e.tagName) && !(e instanceof SVGElement && e.tagName.toLowerCase() !== "svg") && !(e.tagName.toLowerCase() === "svg" && e.parentElement && e.parentElement.closest("svg")),
+  ).slice(0, opts.limit || 8000);
+  const els = all.filter(visible);
+  const interactive = els.filter((e) => e.matches(INTERACTIVE));
+  const vw = innerWidth, vh = innerHeight, varea = vw * vh;
+  const inView = (r) => Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+
+  const texts = [];
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() ? 1 : 2) });
+  const textEls = new Set();
+  for (let n; (n = tw.nextNode()); ) {
+    const el = n.parentElement;
+    if (!el || skipTags.has(el.tagName) || el.closest("svg") || !visible(el)) continue;
+    texts.push({ el, text: n.nodeValue.trim().replace(/\s+/g, " ") });
+    textEls.add(el);
+  }
+
+  // ---------- 9 Spacing & symmetry ----------
+  const pushGap = 3; // a gap over 3x the median is a deliberate push-apart (ml-auto), not a sibling gap
+  for (const el of els) {
+    const s = cs(el);
+    const flex = s.display.includes("flex"), grid = s.display.includes("grid");
+    if (!flex && !grid) continue;
+    if ([...el.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) continue;
+    const kids = [...el.children].filter((k) => visible(k) && !["absolute", "fixed"].includes(cs(k).position));
+    if (kids.length < 2) continue;
+    if (s.order !== "0" || /reverse/.test(s.flexDirection)) add(5, null, "visual-reorder", el, s.flexDirection);
+    if (kids.some((k) => cs(k).order !== "0")) add(5, null, "visual-reorder", el, "child uses order");
+    const items = kids.map((k) => ({ k, r: k.getBoundingClientRect() }));
+    const column = flex && s.flexDirection.startsWith("column");
+    const lines = [];
+    if (column) lines.push(items);
+    else for (const it of items) {
+      const line = lines.find((l) => Math.abs(l[0].r.top - it.r.top) <= 2);
+      line ? line.push(it) : lines.push([it]);
+    }
+    const check = (line, axis) => {
+      const sorted = [...line].sort((a, b) => (axis === "x" ? a.r.left - b.r.left : a.r.top - b.r.top));
+      const gaps = [];
+      for (let i = 1; i < sorted.length; i++) {
+        const g = axis === "x" ? sorted[i].r.left - sorted[i - 1].r.right : sorted[i].r.top - sorted[i - 1].r.bottom;
+        if (g >= -0.5) gaps.push(+g.toFixed(1));
+      }
+      if (gaps.length < 2) return;
+      const med = [...gaps].sort((a, b) => a - b)[gaps.length >> 1];
+      const real = gaps.filter((g) => g <= Math.max(med * pushGap, med + 24));
+      if (real.length >= 2 && Math.max(...real) - Math.min(...real) > 0.5) add(9, 2, "unequal-gaps", el, `${axis} gaps ${real.join(" / ")}px`);
+      // equal role = equal size
+      const bySig = new Map();
+      for (const it of sorted) {
+        const sig = it.k.tagName + "." + [...it.k.classList].sort().join(".");
+        bySig.set(sig, [...(bySig.get(sig) || []), it]);
+      }
+      for (const group of bySig.values()) {
+        if (group.length < 2) continue;
+        const hs = group.map((g) => +g.r.height.toFixed(1));
+        if (Math.max(...hs) - Math.min(...hs) > 0.5) add(9, 2, "unequal-sibling-size", group[0].k, `same-role heights ${hs.join(" / ")}px`);
+      }
+    };
+    for (const line of lines) check(line, column ? "y" : "x");
+    if (!column && lines.length > 2) check(lines.map((l) => l[0]), "y");
+  }
+  // 4px grid
+  const offGrid = new Map();
+  for (const el of els) {
+    const s = cs(el);
+    const box = el.getBoundingClientRect();
+    const props = ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "marginTop", "marginRight", "marginBottom", "marginLeft"];
+    if (/flex|grid/.test(s.display)) props.push("rowGap", "columnGap");
+    for (const p of props) {
+      const v = Math.abs(num(s[p])) / rootScale;
+      if (v <= 2 || Math.abs(v - Math.round(v / 4) * 4) < 0.05) continue;
+      if (Math.abs(v - Math.round(v / 2) * 2) < 0.05 && box.height <= 40) continue; // 2px steps inside micro-controls
+      const key = `${p.replace(/[A-Z]/, (c) => "-" + c.toLowerCase())}: ${+v.toFixed(2)}px`;
+      offGrid.set(key, [...(offGrid.get(key) || []), el]);
+    }
+  }
+  for (const [key, list] of offGrid) add(9, null, "off-4px-grid", list[0], `${key} on ${list.length} element(s)`);
+  // symmetry
+  const isBox = (s) => rgba(s.backgroundColor)[3] > 0.02 || s.backgroundImage !== "none" || num(s.borderTopWidth) > 0 || s.boxShadow !== "none";
+  for (const el of els) {
+    if (el instanceof SVGElement) continue;
+    const s = cs(el);
+    const [pl, pr, pt, pb] = [s.paddingLeft, s.paddingRight, s.paddingTop, s.paddingBottom].map(num);
+    if (pl > 0 && pr > 0 && Math.abs(pl - pr) > 0.5) {
+      const first = el.firstElementChild, last = el.lastElementChild;
+      const optical = el.matches(INTERACTIVE) && ((first && first.tagName.toLowerCase() === "svg" && Math.abs(pr - pl - 4) < 0.6) || (last && last.tagName.toLowerCase() === "svg" && Math.abs(pl - pr - 4) < 0.6));
+      if (!optical) add(9, 2, "uneven-inline-padding", el, `${pl} / ${pr}px`);
+    }
+    if (isBox(s) && pt > 0 && pb > 0 && Math.abs(pt - pb) > 0.5) add(9, 2, "uneven-block-padding", el, `${pt} / ${pb}px`);
+    // a single centred child is centred to the half pixel
+    const kids = [...el.children].filter((k) => visible(k) && !["absolute", "fixed"].includes(cs(k).position));
+    if (kids.length !== 1 || kids[0].tagName.toLowerCase() === "svg") continue;
+    const flex = s.display.includes("flex"), grid = s.display.includes("grid");
+    if (!flex && !grid) continue;
+    const col = flex && s.flexDirection.startsWith("column");
+    const centerX = flex ? (col ? s.alignItems === "center" : s.justifyContent === "center") : s.justifyItems === "center";
+    const centerY = flex ? (col ? s.justifyContent === "center" : s.alignItems === "center") : s.alignItems === "center";
+    const r = el.getBoundingClientRect(), k = kids[0].getBoundingClientRect();
+    const cxp = r.left + num(s.borderLeftWidth) + pl + (r.width - num(s.borderLeftWidth) - num(s.borderRightWidth) - pl - pr) / 2;
+    const cyp = r.top + num(s.borderTopWidth) + pt + (r.height - num(s.borderTopWidth) - num(s.borderBottomWidth) - pt - pb) / 2;
+    const dx = k.left + k.width / 2 - cxp, dy = k.top + k.height / 2 - cyp;
+    if (centerX && Math.abs(dx) > 0.5) add(9, 2, "off-centre", kids[0], `x off by ${dx.toFixed(1)}px`);
+    if (centerY && Math.abs(dy) > 0.5) add(9, 2, "off-centre", kids[0], `y off by ${dy.toFixed(1)}px`);
+  }
+
+  // ---------- 10 Geometry ----------
+  const corners = [
+    ["borderTopLeftRadius", (c, p) => [c.left - p.left, c.top - p.top]],
+    ["borderTopRightRadius", (c, p) => [p.right - c.right, c.top - p.top]],
+    ["borderBottomLeftRadius", (c, p) => [c.left - p.left, p.bottom - c.bottom]],
+    ["borderBottomRightRadius", (c, p) => [p.right - c.right, p.bottom - c.bottom]],
+  ];
+  const radiusOf = (el, prop, r) => Math.min(num(cs(el)[prop]), r.width / 2, r.height / 2);
+  const squircleOK = CSS.supports && CSS.supports("corner-shape", "superellipse(1.3)");
+  let rounded = 0;
+  const notSquircle = [];
+  for (const el of els) {
+    if (el instanceof SVGElement) continue;
+    const r = el.getBoundingClientRect();
+    const R = Math.max(...corners.map(([p]) => radiusOf(el, p, r)));
+    if (R <= 0) continue;
+    if (R < 3.99) add(10, 3, "radius-under-4", el, `${R}px`);
+    const capsule = R >= Math.min(r.width, r.height) / 2 - 0.5;
+    if (!capsule) {
+      rounded++;
+      if (!/superellipse|squircle/.test(cs(el).getPropertyValue("corner-shape"))) notSquircle.push(el);
+    }
+    let p = el.parentElement, depth = 0;
+    while (p && depth < 3 && Math.max(...corners.map(([prop]) => radiusOf(p, prop, p.getBoundingClientRect()))) <= 0) { p = p.parentElement; depth++; }
+    if (!p || depth >= 3 || p === document.documentElement) continue;
+    const pr = p.getBoundingClientRect();
+    const clips = cs(p).overflow !== "visible";
+    let worst = null;
+    for (const [prop, inset] of corners) {
+      const PR = radiusOf(p, prop, pr);
+      const [ix, iy] = inset(r, pr);
+      if (PR <= 0 || ix < -0.5 || iy < -0.5 || Math.abs(ix - iy) > 1 || Math.max(ix, iy) >= PR) continue;
+      const i = (ix + iy) / 2;
+      if (i < 0.5 && clips) continue;
+      const expected = Math.min(i < 0.5 ? PR : Math.max(PR - i, PR / 2), r.width / 2, r.height / 2);
+      const actual = radiusOf(el, prop, r);
+      const off = Math.abs(actual - expected);
+      if (off > 1 && (!worst || off > worst.off)) worst = { off, text: `${actual.toFixed(1)}px in a ${PR.toFixed(1)}px parent at ${i.toFixed(1)}px inset, expected ${expected.toFixed(1)}px${capsule ? " (capsule)" : ""}` };
+    }
+    if (worst) add(10, 3, "not-concentric", el, worst.text);
+  }
+  if (!touch && rounded && notSquircle.length) {
+    add(10, null, "no-squircle", notSquircle[0], squircleOK ? `${notSquircle.length} of ${rounded} rounded rectangles lack corner-shape: superellipse` : "this browser has no corner-shape support; check the @supports block in code (scan.mjs)");
+  }
+
+  // ---------- 11 / 13 / 7 Text, type and copy ----------
+  const histogram = {};
+  const fonts = {};
+  const uppercase = [];
+  const HYPE = /\b(supercharge\w*|seamless\w*|unlock\w*|magic(al)?|revolutioni[sz]\w*|game[- ]?chang\w*|next[- ]?gen\w*|ai[- ]powered|cutting[- ]edge|blazing(ly)? fast|10x)\b/i;
+  const EMOJI = /\p{Extended_Pictographic}/u;
+  const stripMarks = (t) => t.replace(/[©®™‼⁉]/g, "");
+  // Comfort is judged by role (calibrated on Cadence at default size): short tokens may be small, reading text may not.
+  const floor = 10, readingFloor = 12;
+  const doneEl = new Set();
+  for (const { el, text } of texts) {
+    if (EMOJI.test(stripMarks(text))) add(12, 1, "emoji", el, `"${snippet(text)}"`);
+    const s = cs(el);
+    const size = num(s.fontSize), weight = num(s.fontWeight);
+    const prose = !!el.closest("p, blockquote, article, li") && text.length > 60;
+    if (!doneEl.has(el)) {
+      doneEl.add(el);
+      const key = Math.round(size * 2) / 2;
+      histogram[key] = (histogram[key] || 0) + 1;
+      const family = s.fontFamily.split(",")[0].replace(/["']/g, "").trim();
+      fonts[`${family} ${weight}`] = (fonts[`${family} ${weight}`] || 0) + 1;
+      if (size < floor) add(11, 4, "text-below-floor", el, `${size}px "${snippet(text)}"`);
+      else if (size < readingFloor && text.trim().split(/\s+/).length >= 4) add(11, null, "small-text", el, `reading text at ${size}px: "${snippet(text)}"`);
+      if (weight < 400) add(11, 4, "thin-weight", el, `${weight}`);
+      if (weight > 650) add(13, null, "weight-over-650", el, `${weight} "${snippet(text)}"`);
+      if (!/outfit|sora|mono|menlo|consolas|courier|cascadia|jetbrains|monaco/i.test(family)) add(13, null, "off-system-font", el, family);
+      if (num(s.letterSpacing) < 0 && size < 16) add(13, null, "negative-tracking-small", el, `${s.letterSpacing} at ${size}px`);
+      if (/italic|oblique/.test(s.fontStyle) && !prose) add(13, null, "ui-italic", el, `"${snippet(text)}"`);
+      if (s.textTransform === "uppercase" || /\b[A-Z]{2,}\s+[A-Z]{2,}\b/.test(text)) {
+        uppercase.push(sel(el));
+        if (el.closest(INTERACTIVE)) add(13, null, "uppercase-control", el, `"${snippet(text)}"`);
+        if (el.parentElement && el.parentElement.querySelector(":scope > svg")) add(13, null, "uppercase-with-icon", el, `"${snippet(text)}"`);
+      }
+      if (/\d/.test(text) && !prose && !s.fontVariantNumeric.includes("tabular-nums")) add(13, null, "no-tabular-nums", el, `"${snippet(text)}"`);
+      // contrast over the composited ground
+      const bg = bgOf(el);
+      if (bg) {
+        let alpha = 1;
+        for (let e = el; e; e = e.parentElement) alpha *= num(cs(e).opacity) || (cs(e).opacity === "0" ? 0 : 1);
+        const fg = rgba(s.color);
+        const ratio = contrast(over([fg[0], fg[1], fg[2], fg[3] * alpha], bg), bg);
+        const large = size >= 24 || (size >= 18.66 && weight >= 700);
+        if (ratio < (large ? 3 : 4.5)) add(16, 11, "contrast", el, `${ratio.toFixed(2)}:1 "${snippet(text)}"`);
+      }
+    }
+    if (!prose && text.length <= 80) {
+      if (/!/.test(text.replace(/!=/g, ""))) add(7, null, "exclamation", el, `"${snippet(text)}"`);
+      if (/[^.]\.$/.test(text) && !/\.\s/.test(text) && !/\b(etc|vs|inc|ltd|approx)\.$/i.test(text)) add(7, null, "trailing-period", el, `"${snippet(text)}"`);
+      if (/^(welcome( back)?|hi|hello|hey)\b/i.test(text)) add(7, null, "chatty-greeting", el, `"${snippet(text)}"`);
+      if (/(^|[\s(])[+−-]\d[\d.,]*\s?%/.test(text) && !/\b(vs|from|since|than|over|last|previous)\b/i.test(el.textContent)) add(7, null, "unanchored-delta", el, `"${snippet(text)}"`);
+    }
+    if (HYPE.test(text)) add(7, null, "hype-word", el, `"${snippet(text)}"`);
+    if (/lorem ipsum|\[x\]|123,456/i.test(text)) add(7, null, "placeholder-data", el, `"${snippet(text)}"`);
+  }
+  for (const el of root.querySelectorAll("input[placeholder], textarea[placeholder]")) {
+    if (visible(el) && /(\.\.\.|…)$/.test(el.placeholder)) add(7, null, "verbose-placeholder", el, `"${el.placeholder}"`);
+    if (visible(el) && touch && num(cs(el).fontSize) < 16) add(16, null, "phone-input-under-16", el, cs(el).fontSize);
+  }
+  if (touch) for (const el of root.querySelectorAll("select")) if (visible(el) && num(cs(el).fontSize) < 16) add(16, null, "phone-input-under-16", el, cs(el).fontSize);
+  // emoji in generated content
+  for (const el of els)
+    for (const p of ["::before", "::after"]) {
+      const c = cs(el, p).content;
+      if (c && c !== "none" && c !== "normal" && EMOJI.test(stripMarks(c))) add(12, 1, "emoji", el, `${p} content ${c}`);
+    }
+
+  // ---------- 7 Repeated facts ----------
+  const strings = new Map();
+  for (const { el, text } of texts) {
+    if (text.length < 3 || /^[\d\s.,:%+−\-/·]+$/.test(text)) continue;
+    const sig = [el, el.parentElement, el.parentElement && el.parentElement.parentElement].map((e) => (e ? e.tagName + "." + [...e.classList].sort().join(".") : "")).join(">");
+    const key = text.toLowerCase();
+    strings.set(key, [...(strings.get(key) || []), { el, sig }]);
+  }
+  for (const [text, occ] of strings) {
+    const places = new Set(occ.map((o) => o.sig));
+    if (occ.length >= 2 && places.size > 1) add(7, 8, "repeated-text", occ[0].el, `"${snippet(text)}" x${occ.length} in ${places.size} different places`);
+  }
+
+  // ---------- 12 Icons ----------
+  const UNIVERSAL = /^(x|chevron-(left|right|up|down)|chevrons-\w+|arrow-(left|right|up|down)|ellipsis(-vertical)?|more-(horizontal|vertical)|search|play|pause|plus|minus|check|menu|skip-(back|forward)|volume(-\d|-x)?|maximize-?2?|minimize-?2?|circle-x|external-link|settings|copy)$/;
+  const iconSizes = {}, strokes = {};
+  let lucideCount = 0, otherCount = 0, iconOnly = 0;
+  for (const svg of els.filter((e) => e.tagName.toLowerCase() === "svg")) {
+    const r = svg.getBoundingClientRect();
+    const size = Math.round(Math.max(r.width, r.height));
+    if (size > 64) continue; // illustration, not an icon
+    const lucide = [...svg.classList].some((c) => c === "lucide" || c.startsWith("lucide-"));
+    const name = ([...svg.classList].find((c) => c.startsWith("lucide-") && c !== "lucide-icon") || "").slice(7);
+    lucide ? lucideCount++ : otherCount++;
+    iconSizes[size] = (iconSizes[size] || 0) + 1;
+    if (lucide) { const sw = svg.getAttribute("stroke-width") || cs(svg).strokeWidth; strokes[sw] = (strokes[sw] || 0) + 1; }
+    if (!lucide) add(12, null, "non-lucide-icon", svg, `${size}px svg`);
+    if (size < 12) add(11, 4, "icon-squint", svg, `${size}px`);
+    const control = svg.closest(INTERACTIVE);
+    if (control && !control.innerText.trim()) {
+      iconOnly++;
+      const named = control.getAttribute("aria-label") || control.getAttribute("aria-labelledby");
+      if (!named) add(16, 11, "unnamed-icon-control", control, name || "svg");
+      if (!UNIVERSAL.test(name)) add(12, null, "icon-only-not-universal", control, name || "unknown glyph");
+    }
+  }
+  if (Object.keys(strokes).length > 1) add(12, null, "mixed-stroke-width", null, Object.entries(strokes).map(([k, v]) => `${k} x${v}`).join(", "));
+  const chromeSizes = Object.keys(iconSizes).filter((k) => k <= 24);
+  if (chromeSizes.length > 2) add(12, null, "mixed-icon-sizes", null, Object.entries(iconSizes).map(([k, v]) => `${k}px x${v}`).join(", "));
+
+  // ---------- 4 / 2 Colour ----------
+  const families = {};
+  const addHue = (c, area, el, role) => {
+    if (c[3] < 0.2 || area <= 0) return;
+    const [L, C, H] = oklch(c);
+    if (C < 0.07 || L < 0.35) return; // grounds and inks are not accents
+    const k = Math.round(H / 30) % 12;
+    const f = (families[k] ||= { hue: `${hueName(k * 30)} ${k * 30}°`, area: 0, examples: [] });
+    f.area += area * c[3];
+    if (f.examples.length < 3) f.examples.push(`${role}: ${sel(el)}`);
+  };
+  const COLOR_TOKEN = /(?:rgba?|oklab|oklch|lab|lch|hsla?|color)\((?:[^()]|\([^()]*\))*\)|#[0-9a-f]{3,8}\b/gi;
+  for (const el of els) {
+    const s = cs(el);
+    const a = inView(el.getBoundingClientRect());
+    if (!a) continue;
+    const bg = rgba(s.backgroundColor);
+    addHue(bg, a, el, "fill");
+    if (s.backgroundImage !== "none" && !/url\(/.test(s.backgroundImage)) {
+      const tokens = s.backgroundImage.match(COLOR_TOKEN) || [];
+      for (const t of tokens) addHue(rgba(t), a / tokens.length, el, "gradient");
+    }
+    if (num(s.borderTopWidth) > 0) addHue(rgba(s.borderTopColor), 2 * (el.offsetWidth + el.offsetHeight) * num(s.borderTopWidth), el, "border");
+    if (textEls.has(el) || el.tagName.toLowerCase() === "svg") addHue(rgba(s.color), a * 0.25, el, el.tagName.toLowerCase() === "svg" ? "icon" : "text");
+    if (bg[3] > 0.999 && a > varea * 0.25 && ((bg[0] === 255 && bg[1] === 255 && bg[2] === 255) || Math.max(bg[0], bg[1], bg[2]) <= 11)) add(2, 5, "stark-slab", el, `rgb(${bg.slice(0, 3).join(" ")}) over ${Math.round((a / varea) * 100)}% of the view`);
+  }
+  const fams = Object.values(families).sort((a, b) => b.area - a.area).map((f) => ({ ...f, share: +((f.area / varea) * 100).toFixed(2) }));
+  if (!fams.length) add(4, 6, "no-accent", null, "no colour on screen reaches accent chroma (oklch C >= 0.07)");
+  else if (fams[1] && fams[1].area >= fams[0].area * 0.5) add(4, 6, "competing-accents", null, `${fams[0].hue} ${fams[0].share}% vs ${fams[1].hue} ${fams[1].share}% of the view: is one the primary and the other a supporting hue with a named job?`);
+  if (fams[0] && fams[0].share > 15) add(4, null, "accent-not-scarce", null, `${fams[0].hue} covers ${fams[0].share}% of the view`);
+
+  // ---------- 16 Targets, names, overflow ----------
+  for (const el of interactive) {
+    const r = el.getBoundingClientRect();
+    const min = Math.min(r.width, r.height);
+    const inProse = el.tagName === "A" && el.closest("p") && el.closest("p").textContent.trim().length > el.textContent.trim().length;
+    if (inProse) continue;
+    const pseudo = ["::before", "::after"].some((p) => cs(el, p).position === "absolute" && cs(el, p).content !== "none");
+    const limit = touch ? 44 : 24;
+    if (min < limit) add(16, 11, "small-target", el, `${Math.round(r.width)}x${Math.round(r.height)}px${pseudo ? " (a pseudo-element may extend the hit area: verify)" : ""}`);
+    const name = el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.innerText.trim() || el.getAttribute("alt") || (el.querySelector("img[alt]") && el.querySelector("img[alt]").alt) || (el.labels && el.labels.length) || el.getAttribute("placeholder");
+    if (!name && !el.querySelector("svg")) add(16, 11, "unnamed-control", el, el.tagName.toLowerCase());
+  }
+  for (const el of els) {
+    if (el.hasAttribute("title") && el.tagName !== "IFRAME") add(16, null, "dom-title", el, `title="${snippet(el.getAttribute("title"))}"`);
+    if (el.tagName === "IMG" && !el.hasAttribute("alt")) add(16, 11, "img-no-alt", el, el.getAttribute("src") || "");
+  }
+  const scroller = document.scrollingElement || document.documentElement;
+  if (scroller.scrollWidth > innerWidth + 1) add(16, null, "horizontal-overflow", null, `page is ${scroller.scrollWidth}px wide in a ${innerWidth}px viewport`);
+
+  // ---------- 14 Surfaces ----------
+  const LAYERS = new Set([10, 20, 30, 60, 70, 80, 90, 95, 100, 110, 120, 200]);
+  for (const el of els) {
+    const s = cs(el);
+    if (s.position !== "static" && s.zIndex !== "auto") {
+      const z = parseInt(s.zIndex, 10);
+      if (!LAYERS.has(z) && !(z >= -1 && z <= 10)) add(14, null, "raw-z-index", el, `z-index ${z}`);
+    }
+    if (s.backdropFilter && s.backdropFilter !== "none") {
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const pf = cs(p).backdropFilter;
+        if (pf && pf !== "none") { add(14, null, "nested-blur", el, `inside ${sel(p)}`); break; }
+      }
+    }
+  }
+  // ---------- 6 Box in box ----------
+  const cardLike = (el) => {
+    const s = cs(el);
+    const r = el.getBoundingClientRect();
+    return r.width >= 120 && r.height >= 60 && !el.matches(INTERACTIVE) && num(s.borderTopLeftRadius) > 0 && num(s.paddingTop) >= 8 && (rgba(s.backgroundColor)[3] > 0.02 || (num(s.borderTopWidth) > 0 && rgba(s.borderTopColor)[3] > 0.02));
+  };
+  for (const el of els) {
+    if (!cardLike(el)) continue;
+    for (let p = el.parentElement, d = 0; p && d < 2; p = p.parentElement, d++)
+      if (cardLike(p)) { add(6, null, "box-in-box", el, `card inside ${sel(p)}`); break; }
+  }
+
+  // ---------- 15 Motion coverage ----------
+  const moves = (el) => {
+    for (const p of [undefined, "::before", "::after"]) {
+      const s = cs(el, p);
+      if (s.transitionDuration.split(",").some((d) => num(d) > 0) || (s.animationName && s.animationName !== "none")) return true;
+    }
+    return false;
+  };
+  for (const el of interactive) {
+    if (el.matches("input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select")) continue;
+    const kidsMove = [...el.querySelectorAll("*")].slice(0, 12).some(moves);
+    if (!moves(el) && !kidsMove) add(15, 7, "no-motion", el, `${el.tagName.toLowerCase()} "${snippet(el.innerText.trim() || el.getAttribute("aria-label") || "")}"`);
+  }
+  for (const el of els) {
+    const s = cs(el);
+    const durs = s.transitionDuration.split(",").map(num);
+    if (!durs.some((d) => d > 0)) continue;
+    const props = s.transitionProperty.split(",").map((p) => p.trim());
+    if (props.includes("all")) add(15, null, "transition-all", el, s.transitionProperty);
+    if (/(^|,\s*)ease-in(\s*,|$)/.test(s.transitionTimingFunction)) add(15, null, "ease-in", el, s.transitionTimingFunction);
+    if (el.matches(INTERACTIVE) && Math.max(...durs) > 0.45) add(15, null, "slow-transition", el, `${Math.max(...durs)}s`);
+  }
+  const loops = [];
+  for (const a of document.getAnimations()) {
+    const t = a.effect && a.effect.target;
+    if (!t || a.playState !== "running") continue;
+    if (t instanceof SVGElement) add(15, null, "svg-animated", t, "animate a wrapping div, not the svg");
+    if (a.effect.getComputedTiming().iterations === Infinity) {
+      loops.push(sel(t));
+      let props = [];
+      try { props = a.effect.getKeyframes().flatMap((k) => Object.keys(k)); } catch {}
+      if (props.some((p) => /^(width|height|top|left|right|bottom|margin|padding)/.test(p))) add(15, null, "layout-loop", t, props.join(", "));
+    }
+  }
+  if (loops.length) add(15, null, "ambient-loops", null, `${loops.length} running: ${loops.slice(0, 4).join(" · ")} (each must be tied to live state)`);
+
+  if (mode === "reduced") {
+    const out = [];
+    if (loops.length) out.push({ dim: 15, hl: null, check: "loop-under-reduced-motion", where: loops.slice(0, 6).join(" · "), detail: `${loops.length} infinite animations still running` });
+    for (const el of interactive) {
+      const max = Math.max(...cs(el).transitionDuration.split(",").map(num));
+      if (max > 0.2) out.push({ dim: 15, hl: null, check: "travel-under-reduced-motion", where: sel(el), detail: `${max}s transition` });
+    }
+    return { findings: out };
+  }
+
+  return {
+    meta: { url: location.href, viewport: `${vw}x${vh}`, touch, rootScale, elements: els.length, texts: texts.length, squircleSupported: !!squircleOK },
+    stats: { textSizes: histogram, fonts, iconSizes, strokes, lucide: lucideCount, otherIcons: otherCount, iconOnly, hues: fams.map(({ hue, share, examples }) => ({ hue, share, examples })), uppercase: uppercase.length, loops },
+    findings,
+  };
+}

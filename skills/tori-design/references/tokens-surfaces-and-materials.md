@@ -20,7 +20,10 @@ Tori Design does not ship one palette. Each app chooses a **world** (its environ
 | --- | --- | --- | --- | --- |
 | **Twilight (Cadence)** | `#070e1a` → `#1c2f50` (midnight indigo) | — | starlight `#e8edf5` / `#b8c5d4` / `#8899b0` | `white 8%–18%` hairlines, midnight shadows |
 | **Daylight parchment (Cadence)** | — | `#f8f6f3` → `#d8d1c8` (warm alabaster) | slate `#1e293b` / `#475569` / `#64748b` | umber `rgb(60 40 10 / 0.08–0.14)` edges, `rgb(94 72 41 / 0.35–0.45)` floating shadows |
+| **Blue Hour (Mixlog)** | `#060a14` → `#1b2848` (ink-deep night, a step deeper than Twilight so the accent glows) | `#f8f6f3` → `#d8d1c8` (warm cream, never cold white) | `#e8edf5` / `#b8c5d4` / `#8a9ab3`; light `#1e293b` / `#475569` / `#4f5b6e` | white `10%–20%` (dark) / black `8%–18%` (light) borders |
 | **Neutral glass (Wisp)** | `#121212` → `#1a1a1a` | `#f4f4f4` → `#fafafa` | `#ededed` / `#bdbdbd` / `#949494`; light `#1c1c1c` / `#4a4a4a` / `#5e5e5e` | white-alpha (dark) / black-alpha (light) edges, `rgb(0 0 0 / …)` shadows |
+
+*Blue Hour* is a roomy, slightly scientific, spacey control room after the session: the city in deep blue outside the glass, light only from the meters and one warm lamp. The interface wears audio-engineering instruments (meters, scopes, LEDs, readout lettering) as its language, never as decoration that adds a decision.
 
 `resources/backbone.css` carries Twilight/Daylight as the default token blocks and `[data-world="neutral"]` as an alternative.
 
@@ -42,6 +45,7 @@ Desktop companions, floating islands, menubar popovers and translucent widgets s
 
 ### G. Semantic Accent Discipline & Restraint
 - Components reference **only** semantic tokens (`--accent-primary`, `--accent-ink` / `--primary-foreground`, `--accent-primary-soft`, `--accent-secondary`) — never raw pigment variables — enabling `[data-palette]` or dynamic media/seasonal shifts with zero component edits.
+- **One striking accent, app-wide:** Each app has **one** primary accent, the same token on every route, and it must be *striking*: clearly above the low-chroma ground in chroma and contrast, so it reads as light in the room (Cadence's lantern amber, Mixlog's Signal blue `#6cb4ff` / `#1449c2`), never a timid pastel. Supporting hues are allowed only with a named job and a quieter presence (Mixlog's *Tube* `#e8b26a` for the other side of an A/B, *Haze* `#aaa8f2` for kinds), plus at most one rare moment light per screen (Mixlog's *Phantom* `#ff6bd6`). If two hues compete for the primary role, one of them is wrong.
 - **Scarcity gives the accent power:** In application chrome, `--accent-primary` covers only a few percent of the viewport (the single primary `.accent-fill` CTA, active toggle/selection state, or a live running figure). Semantic status colors (`--feedback-success`, `--feedback-error`) appear **only** when communicating real state or deltas, toned in `oklab` to sit inside the world.
 
 ---
@@ -119,11 +123,13 @@ Spacing is the first pass of every layout and audit because typography, color, a
 
 Cue strength when they conflict: **connectedness > common region > proximity > similarity**. Resolve a conflict by making the cues agree (adjust spacing, then styling, then add a region), never by adding explanatory labels.
 
+7. **Symmetry to the Pixel:** Anything side by side lines up exactly: equal-role siblings share size and gap within `0.5px`, boxes carry equal start and end padding (the `+4px` trailing pad on icon-led buttons is the one optical exception), centred content is centred, flanking alcoves mirror each other. A near miss is a bug. **Asymmetry is welcome as a style** when it follows a rule you can state in one sentence (`2/3` split, content offset one column); asymmetry without a nameable rule is a defect.
+
 ---
 
 ## 6. Superellipse Squircles & Concentric Corner Radii
 
-Apply progressive `corner-shape: superellipse(1.3)` inside `@supports (corner-shape: squircle)` on all rounded rectangular surfaces (`corner-shape: inherit` on `::before`/`::after`), while keeping `9999px` capsules, orbs, and circular dials `corner-shape: round`.
+Apply progressive `corner-shape: superellipse(1.3)` inside `@supports (corner-shape: squircle)` on all rounded rectangular surfaces (`corner-shape: inherit` on `::before`/`::after`), while keeping `9999px` capsules, orbs, and circular dials `corner-shape: round`. On phone (`ShellMode` `phone`), plain round corners are accepted on rectangles too; concentric radii still apply.
 
 **Concentric nested radii are mandatory**, in every app, on every nested element (card → row, menu → item, track → glider, island → tile):
 $$R_{\text{inner}} = \max\big(R_{\text{outer}} - (\text{padding} + \text{border}),\ R_{\text{outer}} / 2\big)$$
