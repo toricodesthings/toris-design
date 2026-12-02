@@ -7,6 +7,8 @@ import { extname, join, relative } from "node:path";
 const args = process.argv.slice(2);
 const jsonAt = args.indexOf("--json");
 const jsonOut = jsonAt >= 0 ? args[jsonAt + 1] : null;
+// Only a .json path may be overwritten, so `--json src/App.svelte` can't clobber source.
+if (jsonAt >= 0 && !jsonOut?.endsWith(".json")) { console.error(`--json needs an output path ending in .json, got "${jsonOut ?? ""}"`); process.exit(1); }
 const roots = args.filter((a, i) => !a.startsWith("--") && (jsonAt < 0 || i !== jsonAt + 1));
 if (!roots.length) roots.push(".");
 

@@ -30,7 +30,12 @@ for (let i = 0; i < args.length; i++) {
     if (!Number.isInteger(n) || n <= 0) { console.error(`--${name} must be a whole number above 0, got "${value}"`); process.exit(1); }
     opt[name] = n;
   } else if (name === "click" || name === "hover") opt[name].push(value);
-  else if (name === "scope" || name === "json") opt[name] = value;
+  else if (name === "scope") opt.scope = value;
+  // Only a .json path may be overwritten, so `--json page.html` can't clobber source.
+  else if (name === "json") {
+    if (!value.endsWith(".json")) { console.error(`--json needs an output path ending in .json, got "${value}"`); process.exit(1); }
+    opt.json = value;
+  }
   else { console.error(`unknown option --${name}\n${usage}`); process.exit(1); }
 }
 const url = positionals[0];
